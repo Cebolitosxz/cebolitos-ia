@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEBOLITOS IA — Assistente Inteligente</title>
+  <meta name="description" content="CEBOLITOS IA: o assistente inteligente inspirado no sabor irresistível do Cebolitos. Respostas baseadas em pesquisas confiáveis na web." />
+  <meta name="keywords" content="Cebolitos, IA, inteligência artificial, salgadinho, chatbot, assistente" />
+  <meta property="og:title" content="CEBOLITOS IA — Assistente Inteligente" />
+  <meta property="og:description" content="Faça sua pergunta e receba respostas baseadas em pesquisas confiáveis." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧅</text></svg>" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cebolito: {
+              yellow: '#FFD700',
+              orange: '#FF6B00',
+              red:    '#C0392B',
+              green:  '#27AE60',
+              dark:   '#1A0A00',
+              cream:  '#FFF8E7',
+              amber:  '#FF8C00',
+            }
+          },
+          animation: {
+            'ring-float': 'ringFloat 4s ease-in-out infinite',
+            'ring-spin':  'ringSpin 12s linear infinite',
+            'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+            'slide-up':   'slideUp 0.35s ease-out',
+            'fade-in':    'fadeIn 0.3s ease-out',
+          },
+          keyframes: {
+            ringFloat: {
+              '0%,100%': { transform: 'translateY(0px) rotate(-5deg)' },
+              '50%':     { transform: 'translateY(-12px) rotate(5deg)' },
+            },
+            ringSpin: {
+              '0%':   { transform: 'rotate(0deg)' },
+              '100%': { transform: 'rotate(360deg)' },
+            },
+            pulseSoft: {
+              '0%,100%': { opacity: '1' },
+              '50%':     { opacity: '0.6' },
+            },
+            slideUp: {
+              '0%':   { transform: 'translateY(20px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)',    opacity: '1' },
+            },
+            fadeIn: {
+              '0%':   { opacity: '0' },
+              '100%': { opacity: '1' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #FF6B00; border-radius: 4px; }
+    .md-content p  { margin-bottom: 0.6em; }
+    .md-content ul { list-style: disc; padding-left: 1.4em; margin-bottom: 0.6em; }
+    .md-content ol { list-style: decimal; padding-left: 1.4em; margin-bottom: 0.6em; }
+    .md-content strong { font-weight: 700; }
+    .md-content em { font-style: italic; }
+    .md-content code { background: rgba(0,0,0,0.15); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+    .md-content h1,.md-content h2,.md-content h3 { font-weight: 700; margin: 0.5em 0 0.3em; }
+    .md-content a { text-decoration: underline; }
+    .ring-deco { position: absolute; border-radius: 50%; border: 4px solid; opacity: 0.07; pointer-events: none; }
+    textarea { resize: none; }
+    * { transition: background-color 0.25s, color 0.2s, border-color 0.2s; }
+  </style>
+</head>
+<body class="bg-cebolito-cream dark:bg-cebolito-dark min-h-screen">
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const SUGESTOES = [
+  "Quando o Cebolitos foi criado?",
+  "Quais sabores de Cebolitos existem?",
+  "Cebolitos tem glúten?",
+  "Qual a história da Elma Chips?",
+  "Cebolitos faz mal à saúde?",
+  "Quantas calorias tem o Cebolitos?",
+];
+
+const CURIOSIDADES = [
+  { icon: "🧅", titulo: "Origem", texto: "O Cebolitos é produzido pela Elma Chips, marca da PepsiCo, e está no mercado brasileiro há décadas sendo um dos salgadinhos mais populares do país." },
+  { icon: "🌽", titulo: "Ingrediente base", texto: "Feito principalmente de fubá de milho temperado com sabor de cebola, o Cebolitos tem textura única em formato de anel crocante." },
+  { icon: "🏆", titulo: "Ícone nacional", texto: "O Cebolitos é considerado um ícone da cultura de salgadinhos no Brasil, sendo reconhecível pela embalagem laranja e o formato de anel." },
+  { icon: "🎨", titulo: "Embalagem", texto: "A embalagem laranja e amarela do Cebolitos é uma das mais reconhecíveis nas prateleiras dos supermercados brasileiros." },
+];
+
+// Base de respostas locais (modo offline, sem API)
+const RESPOSTAS = [
+  {
+    palavras: ['criado', 'criação', 'história', 'historia', 'surgiu', 'origem', 'quando'],
+    resposta: "O **Cebolitos** é um salgadinho da **Elma Chips**, marca pertencente à **PepsiCo** no Brasil. Ele faz parte do portfólio tradicional de salgadinhos da marca, conhecido pelo formato de anel crocante e sabor de cebola.\n\n*Obs: para datas exatas de lançamento, recomendo consultar o site oficial da Elma Chips/PepsiCo.*"
+  },
+  {
+    palavras: ['sabor', 'sabores', 'versões', 'variações'],
+    resposta: "O **Cebolitos** é tradicionalmente conhecido pelo seu sabor característico de **cebola**. Algumas vezes a marca lança edições especiais ou variações de sabor por tempo limitado.\n\nPara saber os sabores disponíveis atualmente, confira a embalagem ou o site da Elma Chips, pois o portfólio pode variar com o tempo."
+  },
+  {
+    palavras: ['gluten', 'glúten', 'sem gluten', 'sem glúten', 'celíaco', 'celiaco'],
+    resposta: "Sobre **glúten**: as informações de alergênicos podem mudar entre lotes e linhas de produção.\n\n⚠️ A forma correta e segura de confirmar é **sempre ler o rótulo da embalagem**, que traz a declaração obrigatória de alergênicos (\"contém\", \"pode conter\" etc.) conforme a legislação da ANVISA."
+  },
+  {
+    palavras: ['elma chips', 'pepsico', 'fabricante', 'empresa', 'marca'],
+    resposta: "A **Elma Chips** é uma empresa brasileira de salgadinhos fundada em 1969, atualmente controlada pela **PepsiCo**. É uma das maiores fabricantes de snacks do Brasil, com marcas como Cebolitos, Doritos, Ruffles, Fandangos e Cheetos."
+  },
+  {
+    palavras: ['mal', 'saúde', 'saude', 'engorda', 'calorias', 'caloria', 'nutricional', 'nutrição', 'nutricao'],
+    resposta: "Como a maioria dos salgadinhos industrializados, o **Cebolitos** é rico em carboidratos, gorduras e sódio, sendo recomendado o consumo **moderado** dentro de uma dieta equilibrada.\n\n📊 **Valores aproximados (porção ~25g):**\n- Energia: ~130 kcal\n- Carboidratos: ~17g\n- Proteínas: ~1.5g\n- Gorduras totais: ~6g\n- Sódio: ~260mg\n\n*Valores aproximados — consulte sempre a tabela nutricional impressa na embalagem, pois pode haver variações entre versões do produto.*"
+  },
+  {
+    palavras: ['ingrediente', 'ingredientes', 'feito', 'composição', 'composicao', 'fubá', 'fuba', 'milho'],
+    resposta: "O **Cebolitos** é feito basicamente à base de **fubá de milho**, temperado com **sabor de cebola** e outros condimentos, resultando no formato de anel crocante característico.\n\nPara a lista completa e atualizada de ingredientes, sempre consulte o rótulo da embalagem, pois a fórmula pode sofrer ajustes."
+  },
+  {
+    palavras: ['oi', 'olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'tudo bem'],
+    resposta: "Oi! 🧅 Eu sou o **CEBOLITOS IA**! Pode perguntar sobre o salgadinho Cebolitos, sua história, ingredientes, informações nutricionais e curiosidades. Como posso ajudar?"
+  },
+  {
+    palavras: ['quem é você', 'quem e voce', 'o que você é', 'o que voce e', 'quem você é'],
+    resposta: "Eu sou o **CEBOLITOS IA** 🧅, um assistente temático criado para responder perguntas sobre o salgadinho Cebolitos, da Elma Chips/PepsiCo, e curiosidades relacionadas!"
+  },
+];
+
+const RESPOSTA_PADRAO = "🧅 Hmm, não tenho uma resposta pronta para isso ainda! Este é um assistente **offline** (sem conexão com IA externa), com respostas baseadas em uma base de conhecimento fixa sobre o universo Cebolitos.\n\nTente perguntar sobre: **história, sabores, ingredientes, informações nutricionais ou a Elma Chips**. Ou clique em \"Curiosidades\" no topo da página! 😉";
+
+function gerarResposta(pergunta) {
+  const texto = pergunta.toLowerCase();
+  for (const item of RESPOSTAS) {
+    if (item.palavras.some(p => texto.includes(p))) {
+      return item.resposta;
+    }
+  }
+  return RESPOSTA_PADRAO;
+}
+
+function Logo({ size = 40 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="44" stroke="#FF6B00" strokeWidth="10" fill="none"/>
+      <circle cx="50" cy="50" r="28" stroke="#FFD700" strokeWidth="8" fill="none"/>
+      <circle cx="50" cy="50" r="12" fill="#27AE60"/>
+      <circle cx="38" cy="38" r="4" fill="white" opacity="0.6"/>
+    </svg>
+  );
+}
+
+function MessageBubble({ msg, onFeedback }) {
+  const isUser = msg.role === 'user';
+  const html = isUser ? null : marked.parse(msg.content || '');
+  return (
+    <div className={`flex gap-3 animate-slide-up ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+      <div className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-lg shadow
+        ${isUser ? 'bg-cebolito-orange text-white' : 'bg-gradient-to-br from-cebolito-yellow to-cebolito-orange text-white'}`}>
+        {isUser ? '👤' : '🧅'}
+      </div>
+      <div className={`relative max-w-[80%] rounded-2xl px-4 py-3 shadow-md text-sm leading-relaxed
+        ${isUser
+          ? 'bg-cebolito-orange text-white rounded-tr-sm'
+          : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-tl-sm border border-cebolito-yellow/30'}`}>
+        {isUser
+          ? <p>{msg.content}</p>
+          : <div className="md-content" dangerouslySetInnerHTML={{ __html: html }} />
+        }
+        {!isUser && msg.id && (
+          <div className="flex gap-2 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+            <span className="text-xs text-gray-400 mr-1">Útil?</span>
+            <button onClick={() => onFeedback(msg.id, 'up')}
+              className={`text-base transition-transform hover:scale-125 ${msg.feedback === 'up' ? '' : 'opacity-50'}`}
+              title="Resposta útil">👍</button>
+            <button onClick={() => onFeedback(msg.id, 'down')}
+              className={`text-base transition-transform hover:scale-125 ${msg.feedback === 'down' ? '' : 'opacity-50'}`}
+              title="Resposta ruim">👎</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <div className="flex gap-3 animate-fade-in">
+      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cebolito-yellow to-cebolito-orange flex items-center justify-center text-lg shadow flex-shrink-0">🧅</div>
+      <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-sm px-4 py-3 shadow-md border border-cebolito-yellow/30 flex items-center gap-1.5">
+        <span className="text-xs text-gray-500 mr-1">Pensando</span>
+        {[0,1,2].map(i => (
+          <span key={i} className="w-2 h-2 rounded-full bg-cebolito-orange inline-block animate-pulse-soft"
+            style={{ animationDelay: `${i * 0.2}s` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function WelcomeScreen({ onSuggestion }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-4 py-10 text-center animate-fade-in">
+      <div className="relative mb-6">
+        <div className="animate-ring-float"><Logo size={80} /></div>
+        <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full border-2 border-cebolito-yellow opacity-60 animate-ring-spin" style={{ animationDuration:'6s' }} />
+        <div className="absolute -bottom-1 -left-3 w-4 h-4 rounded-full border-2 border-cebolito-green opacity-40 animate-ring-spin" style={{ animationDuration:'9s', animationDirection:'reverse' }} />
+      </div>
+      <h2 className="text-3xl font-bold text-cebolito-orange dark:text-cebolito-yellow mb-1 tracking-tight">CEBOLITOS IA</h2>
+      <p className="text-xs text-cebolito-orange/60 dark:text-cebolito-yellow/50 mb-3 tracking-widest uppercase font-semibold">Assistente Inteligente</p>
+      <p className="max-w-md text-gray-600 dark:text-gray-300 text-sm leading-relaxed mb-8">
+        Bem-vindo ao <strong className="text-cebolito-orange">CEBOLITOS IA</strong>, o assistente inteligente
+        inspirado no sabor irresistível do Cebolitos. Faça sua pergunta e receba respostas
+        sobre o universo Cebolitos!
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-lg">
+        {SUGESTOES.map((s, i) => (
+          <button key={i} onClick={() => onSuggestion(s)}
+            className="text-left px-4 py-3 rounded-xl border border-cebolito-orange/30 bg-white dark:bg-gray-800
+              text-gray-700 dark:text-gray-200 text-sm hover:bg-cebolito-orange/10 hover:border-cebolito-orange
+              transition-all duration-200 hover:shadow-md active:scale-95">
+            🧅 {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CuriosidadesPanel({ onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto border border-cebolito-yellow/30">
+        <div className="flex items-center justify-between p-5 border-b border-cebolito-orange/20">
+          <div className="flex items-center gap-3">
+            <Logo size={32} />
+            <h3 className="font-bold text-lg text-cebolito-orange">Curiosidades Cebolitos</h3>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-cebolito-orange text-2xl leading-none">×</button>
+        </div>
+        <div className="p-5 flex flex-col gap-4">
+          {CURIOSIDADES.map((c, i) => (
+            <div key={i} className="flex gap-3 p-4 rounded-xl bg-cebolito-cream dark:bg-gray-800 border border-cebolito-yellow/20">
+              <span className="text-3xl">{c.icon}</span>
+              <div>
+                <h4 className="font-semibold text-cebolito-orange mb-1">{c.titulo}</h4>
+                <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{c.texto}</p>
+              </div>
+            </div>
+          ))}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-cebolito-orange/10 to-cebolito-yellow/10 border border-cebolito-orange/30">
+            <h4 className="font-bold text-cebolito-orange mb-2">📊 Tabela Nutricional (porção ~25g)</h4>
+            <div className="grid grid-cols-2 gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+              {[['Valor energético','~130 kcal'],['Carboidratos','~17g'],['Proteínas','~1.5g'],['Gorduras totais','~6g'],['Sódio','~260mg'],['Fibras','~0.5g']].map(([k,v],i) => (
+                <div key={i} className="flex justify-between bg-white/60 dark:bg-gray-700/50 px-2 py-1 rounded">
+                  <span>{k}</span><span className="font-semibold">{v}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-gray-400 mt-2">* Valores aproximados. Consulte sempre a embalagem.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [darkMode,        setDarkMode]        = useState(false);
+  const [messages,        setMessages]        = useState([]);
+  const [input,           setInput]           = useState('');
+  const [loading,         setLoading]         = useState(false);
+  const [error,           setError]           = useState(null);
+  const [showCurioso,     setShowCurioso]     = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [msgIdCounter,    setMsgIdCounter]    = useState(0);
+
+  const messagesEndRef = useRef(null);
+  const inputRef       = useRef(null);
+  const textareaRef    = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
+
+  const handleInputChange = (e) => {
+    setInput(e.target.value);
+    const ta = textareaRef.current;
+    if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; }
+  };
+
+  const sendMessage = useCallback(async (text) => {
+    const trimmed = (text || input).trim();
+    if (!trimmed || loading) return;
+    setError(null);
+    setInput('');
+    if (textareaRef.current) textareaRef.current.style.height = 'auto';
+    setShowSuggestions(false);
+    const userMsg = { role: 'user', content: trimmed };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+    setLoading(true);
+    try {
+      const reply = gerarResposta(trimmed);
+      // pequeno delay para simular "pensando"
+      await new Promise(r => setTimeout(r, 500 + Math.random() * 500));
+      const newId = msgIdCounter + 1;
+      setMsgIdCounter(newId);
+      setMessages(prev => [...prev, {
+        id: newId, role: 'assistant',
+        content: reply,
+        feedback: null
+      }]);
+    } catch (err) {
+      setError('Ocorreu um erro ao gerar a resposta. Tente novamente.');
+    } finally {
+      setLoading(false);
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [input, messages, loading, msgIdCounter]);
+
+  const handleFeedback = useCallback((id, type) => {
+    setMessages(prev => prev.map(m => m.id === id ? { ...m, feedback: m.feedback === type ? null : type } : m));
+  }, []);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen relative overflow-hidden">
+      {/* Decorações de fundo */}
+      <div className="ring-deco" style={{ width:300, height:300, top:-80, right:-80, borderColor:'#FF6B00' }} />
+      <div className="ring-deco" style={{ width:200, height:200, bottom:60, left:-60, borderColor:'#FFD700' }} />
+      <div className="ring-deco" style={{ width:150, height:150, top:'40%', left:'5%', borderColor:'#27AE60' }} />
+
+      {/* HEADER */}
+      <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-cebolito-orange/20 bg-cebolito-cream/90 dark:bg-cebolito-dark/90 backdrop-blur-md shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="animate-ring-float"><Logo size={36} /></div>
+          <div>
+            <h1 className="font-bold text-xl text-cebolito-orange dark:text-cebolito-yellow leading-none tracking-tight">CEBOLITOS IA</h1>
+            <p className="text-xs text-cebolito-orange/60 dark:text-cebolito-yellow/50 tracking-widest uppercase">Assistente Inteligente</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowCurioso(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-cebolito-yellow/20 text-cebolito-orange dark:text-cebolito-yellow hover:bg-cebolito-yellow/40 transition-colors">
+            <span>🧅</span><span className="hidden sm:inline">Curiosidades</span>
+          </button>
+          {messages.length > 0 && (
+            <button onClick={() => { setMessages([]); setError(null); }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 hover:bg-red-200 transition-colors">
+              <span>🗑️</span><span className="hidden sm:inline">Limpar</span>
+            </button>
+          )}
+          <button onClick={() => setDarkMode(d => !d)}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-lg bg-cebolito-orange/10 hover:bg-cebolito-orange/20 transition-colors">
+            {darkMode ? '☀️' : '🌙'}
+          </button>
+        </div>
+      </header>
+
+      {/* ÁREA DE CHAT */}
+      <main className="flex-1 flex flex-col max-w-3xl w-full mx-auto px-3 py-4 gap-4">
+        <div className="flex-1 flex flex-col gap-5 overflow-y-auto pr-1"
+          style={{ minHeight:'calc(100vh - 220px)', maxHeight:'calc(100vh - 220px)' }}>
+          {messages.length === 0
+            ? <WelcomeScreen onSuggestion={(s) => sendMessage(s)} />
+            : messages.map((msg, i) => (
+                <MessageBubble key={msg.id || i} msg={msg} onFeedback={handleFeedback} />
+              ))
+          }
+          {loading && <TypingIndicator />}
+          {error && (
+            <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3 animate-fade-in">
+              ⚠️ {error}
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* INPUT */}
+        <div className="sticky bottom-0 pb-2">
+          {messages.length > 0 && (
+            <div className="mb-2">
+              <button onClick={() => setShowSuggestions(s => !s)}
+                className="text-xs text-cebolito-orange/70 hover:text-cebolito-orange flex items-center gap-1 mb-1.5">
+                💡 Sugestões rápidas {showSuggestions ? '▲' : '▼'}
+              </button>
+              {showSuggestions && (
+                <div className="flex flex-wrap gap-1.5 animate-fade-in">
+                  {SUGESTOES.slice(0,4).map((s, i) => (
+                    <button key={i} onClick={() => sendMessage(s)} disabled={loading}
+                      className="text-xs px-3 py-1.5 rounded-full border border-cebolito-orange/30 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-cebolito-orange hover:bg-cebolito-orange/10 transition-all disabled:opacity-40">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <div className="flex gap-2 items-end p-2 rounded-2xl border-2 border-cebolito-orange/30 bg-white dark:bg-gray-800 shadow-lg focus-within:border-cebolito-orange transition-colors">
+            <textarea ref={textareaRef} value={input} onChange={handleInputChange} onKeyDown={handleKeyDown}
+              placeholder="Pergunte sobre o Cebolitos ou qualquer coisa..." rows={1} disabled={loading}
+              className="flex-1 bg-transparent outline-none text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 leading-relaxed py-1.5 px-1 disabled:opacity-60 min-h-[36px]" />
+            <button onClick={() => sendMessage()} disabled={loading || !input.trim()}
+              className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg bg-gradient-to-br from-cebolito-orange to-cebolito-red hover:from-cebolito-amber hover:to-cebolito-orange disabled:from-gray-300 disabled:to-gray-400 dark:disabled:from-gray-700 dark:disabled:to-gray-600 transition-all duration-200 hover:shadow-md active:scale-95 disabled:cursor-not-allowed">
+              {loading ? '⏳' : '➤'}
+            </button>
+          </div>
+          <p className="text-center text-xs text-gray-400 dark:text-gray-600 mt-2">
+            CEBOLITOS IA · Modo offline · v1.0
+          </p>
+        </div>
+      </main>
+
+      {showCurioso && <CuriosidadesPanel onClose={() => setShowCurioso(false)} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
